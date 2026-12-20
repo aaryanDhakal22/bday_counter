@@ -7,6 +7,7 @@ import { postJSON, track } from '../api.js';
 import { createBear } from '../bear.js';
 import { createCake, micSupported } from '../cake.js';
 import { playBirthdaySong, stopSong } from '../music.js';
+import { preloadReelSong, playReelSong, stopReelSong, duckReelSong, setReelMuted, reelMuted } from '../reelsong.js';
 import { burstFrom, confetti, fireworks, vibrate } from '../effects.js';
 import { toys } from '../toys.js';
 import { bouncyTitle, card, datePill, footer, graphemes } from '../ui.js';
@@ -36,7 +37,7 @@ export function renderDuring(app, site) {
         return s;
     }));
 
-    const slides = slideshow(site);
+    const slides = slideshow(site, () => { stopSong(); setMusic(false); });
     const rest = h('div', { id: 'surprises', hidden: !blown },
         wishCard(site),
         giftCard(site),
@@ -98,6 +99,7 @@ export function renderDuring(app, site) {
     }
 
     function playSong() {
+        stopReelSong(0.5);
         if (site.flags.music && playBirthdaySong(() => setMusic(false))) setMusic(true);
     }
 
@@ -362,7 +364,7 @@ function letterCard(site) {
 
 const TYPE_MS = 45; // per character of a caption
 
-function slideshow(site) {
+function slideshow(site, onStart) {
     const photos = site.photos || [];
     if (!site.flags.slideshow || !photos.length) return null;
     const holdMs = site.nums['slideshow.seconds'] * 1000;
@@ -404,6 +406,14 @@ function slideshow(site) {
     const prevBtn = h('button', { class: 'reel-btn', type: 'button', 'aria-label': 'Previous photo' }, icon('M15 6l-6 6 6 6'));
     const pauseBtn = h('button', { class: 'reel-btn reel-btn-main', type: 'button', 'aria-label': 'Pause' }, icon(PAUSE));
     const nextBtn = h('button', { class: 'reel-btn', type: 'button', 'aria-label': 'Next photo' }, icon('M9 6l6 6-6 6'));
+    const SOUND_ON = 'M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11';
+    const SOUND_OFF = 'M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6';
+    const soundBtn = h('button', { class: 'reel-sound', type: 'button' });
+    const paintSound = () => {
+        soundBtn.replaceChildren(icon(reelMuted() ? SOUND_OFF : SOUND_ON));
+        soundBtn.setAttribute('aria-label', reelMuted() ? 'Turn the song on' : 'Mute the song');
+    };
+    paintSound();
 
     const startLine = site.text['slideshow.start'] || 'Hamro kahani';
     const endLine = site.text['slideshow.end'] || 'The End… ajhai suru matra';
@@ -421,7 +431,7 @@ function slideshow(site) {
         replayBtn);
 
     const screen = h('div', { class: 'reel' },
-        h('div', { class: 'reel-head' }, h('span', { class: 'reel-name', text: 'Hamro kahani' }), scene),
+        h('div', { class: 'reel-head' }, h('span', { class: 'reel-name', text: 'Hamro kahani' }), h('span', { class: 'reel-head-right' }, scene, soundBtn)),
         view, sub, subSr, ticks,
         h('div', { class: 'reel-controls' }, prevBtn, pauseBtn, nextBtn),
         titleCard, endCard);
@@ -436,6 +446,7 @@ function slideshow(site) {
         pausedMark.hidden = !p;
         pauseBtn.replaceChildren(icon(p ? PLAY : PAUSE, p));
         pauseBtn.setAttribute('aria-label', p ? 'Play' : 'Pause');
+        if (phase === 'play') duckReelSong(p);
         if (!p) schedule();
     }
 
@@ -478,6 +489,8 @@ function slideshow(site) {
     }
 
     function start() {
+        onStart?.();
+        playReelSong();
         phase = 'play';
         titleCard.hidden = true;
         endCard.hidden = true;
@@ -489,6 +502,7 @@ function slideshow(site) {
         phase = 'end';
         clearTimeout(timer);
         endCard.hidden = false;
+        stopReelSong(3);
         track('reel');
     }
 
@@ -500,9 +514,10 @@ function slideshow(site) {
     nextBtn.addEventListener('click', () => phase === 'play' && go(1));
 
     // Load the first photos once the card comes near the screen.
-    onVisible(screen, () => { load(0); load(1); }, 0.05);
+    onVisible(screen, () => { load(0); load(1); preloadReelSong().catch(() => {}); }, 0.05);
+    soundBtn.addEventListener('click', () => { setReelMuted(!reelMuted()); paintSound(); });
     show(0);
 
     const el = card(site.text['slideshow.title'], screen);
-    return { el, destroy: () => clearTimeout(timer) };
+    return { el, destroy: () => { clearTimeout(timer); stopReelSong(0.3); } };
 }

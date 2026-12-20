@@ -588,6 +588,9 @@ body.lights-off .bunting { opacity: .25; }
 .reel-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .2rem .6rem; }
 .reel-name { font-family: "Patua One", Georgia, serif; font-size: 1.05rem; color: var(--butter); }
 .reel-scene { font-size: .72rem; letter-spacing: .12em; color: var(--cheek); }
+.reel-head-right { display: flex; align-items: center; gap: .35rem; }
+.reel-sound { width: 44px; height: 44px; margin: -12px -10px -12px 0; border: 0; background: none; color: var(--cheek); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.reel-sound svg { width: 20px; height: 20px; }
 .reel-view {
     position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: .4rem;
     overflow: hidden; background: var(--film-2); cursor: pointer;
