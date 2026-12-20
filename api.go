@@ -143,8 +143,11 @@ func (s *server) handleSite(w http.ResponseWriter, r *http.Request) {
 	for _, ms := range c.Milestones {
 		resp.Milestones = append(resp.Milestones, Milestone{ms.Count, sub.Replace(ms.Text)})
 	}
-	for _, p := range c.Photos {
-		resp.Photos = append(resp.Photos, sitePhoto{"/photos/" + p.ID, sub.Replace(p.Caption)})
+	// Photos are a birthday surprise too: the countdown page never gets them.
+	if stageVisible(stageDuring, m.State) {
+		for _, p := range c.Photos {
+			resp.Photos = append(resp.Photos, sitePhoto{"/photos/" + p.ID, sub.Replace(p.Caption)})
+		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, resp)

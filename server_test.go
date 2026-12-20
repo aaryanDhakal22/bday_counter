@@ -258,12 +258,13 @@ func TestSiteSpoilersAndForcing(t *testing.T) {
 	s.cfg.Update(func(c *Config) error {
 		c.SetupDone, c.SignOff, c.BirthBSYear = true, "Me", 2058
 		c.Texts["letter.body"], c.Texts["gift.message"] = "secret letter", "secret gift"
+		c.Photos = []Photo{{ID: "0123456789abcdef.jpg", Caption: "secret caption"}}
 		return nil
 	})
 	her := http.DefaultClient
 
 	r := site(t, her, ts.URL+"/api/site")
-	if r.State != "pre" || r.Text["letter.body"] != "" || r.Text["gift.message"] != "" {
+	if r.State != "pre" || r.Text["letter.body"] != "" || r.Text["gift.message"] != "" || len(r.Photos) != 0 {
 		t.Fatalf("spoilers leaked before the birthday: %s %q", r.State, r.Text["letter.body"])
 	}
 	if r.Text["envelope.to"] != "Mutu ko lagi 💌" {
@@ -275,7 +276,7 @@ func TestSiteSpoilersAndForcing(t *testing.T) {
 	}
 
 	login(t, ts, admin)
-	if r := site(t, admin, ts.URL+"/api/site?state=during"); r.State != "during" || r.Text["letter.body"] != "secret letter" || r.Age != 25 || r.Mode != "preview" {
+	if r := site(t, admin, ts.URL+"/api/site?state=during"); r.State != "during" || r.Text["letter.body"] != "secret letter" || r.Age != 25 || r.Mode != "preview" || len(r.Photos) != 1 || r.Photos[0].Caption != "secret caption" {
 		t.Fatalf("admin preview: %+v", r.State)
 	} else if r.Text["during.title"] != "HAPPY BIRTHDAY MUTU" || r.Text["during.age"] != "Aaja timi 25 barsa pugyau 🥹" {
 		t.Fatalf("placeholders: %q / %q", r.Text["during.title"], r.Text["during.age"])
