@@ -281,12 +281,12 @@ export function openLightbox(photos, start) {
 }
 
 // toys bundles everything that's switched on.
-export function toys(site, heading) {
+export function toys(site, heading, { photos = true } = {}) {
     const parts = [
         site.flags.hug && hugMeter(site),
         site.flags.question && question(site),
         site.flags.jar && reasonsJar(site),
-        polaroidWall(site),
+        photos && polaroidWall(site),
     ].filter(Boolean);
     if (!parts.length) return null;
     return h('div', { id: 'toys' }, heading && h('h2', { class: 'section-title', text: heading }), parts);

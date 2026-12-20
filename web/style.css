@@ -634,6 +634,19 @@ body.lights-off .bunting { opacity: .25; }
     gap: .7rem; padding: 0 1.5rem; background: radial-gradient(circle at 50% 40%, var(--ear), var(--film) 70%);
 }
 .reel-card[hidden] { display: none; }
+/* Memories: one button, then the reel full screen, then the photo wall */
+.memories { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 2.5rem 0 1rem; }
+.memories > [hidden] { display: none !important; }
+.memories > .card { width: 100%; }
+.memories-btn { display: inline-flex; align-items: center; gap: .7rem; min-height: 64px; padding: .9rem 1.8rem; border: 0; border-radius: 999px; background: var(--rose); color: var(--cream); font-family: "Patua One", Georgia, serif; font-size: 1.35rem; letter-spacing: .06em; box-shadow: 0 6px 0 var(--rose-dark), 0 16px 30px -12px #4c272166; cursor: pointer; }
+.memories-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--rose-dark); }
+.memories-play { display: inline-block; font-size: 1.7rem; animation: playShake 1.6s ease-in-out infinite; }
+@keyframes playShake { 0%, 55%, 100% { transform: rotate(0) scale(1); } 62% { transform: rotate(-14deg) scale(1.15); } 70% { transform: rotate(12deg) scale(1.15); } 78% { transform: rotate(-8deg) scale(1.1); } 86% { transform: rotate(5deg) scale(1.05); } }
+body.reel-open { overflow: hidden; }
+body.reel-open .music-btn, body.reel-open .preview-badge { display: none; }
+.reel-overlay { position: fixed; inset: 0; z-index: 200; background: #1a0f0d; display: flex; align-items: center; justify-content: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; animation: fadeIn .35s ease-out; }
+.reel-overlay > .reel { width: min(440px, 100%); margin: auto; }
+.reel-close { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffffff1a; color: var(--cream); font-size: 1.2rem; cursor: pointer; }
 .reel-kicker { font-size: .75rem; letter-spacing: .3em; color: var(--cheek); }
 .reel-title { margin: 0; font-family: "Patua One", Georgia, serif; font-size: 2.8rem; line-height: 1.05; color: var(--butter); }
 .reel-title.long { font-size: 2rem; line-height: 1.1; text-wrap: balance; }

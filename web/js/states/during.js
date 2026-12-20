@@ -9,7 +9,7 @@ import { createCake, micSupported } from '../cake.js';
 import { playBirthdaySong, stopSong } from '../music.js';
 import { preloadReelSong, playReelSong, stopReelSong, duckReelSong, setReelMuted, reelMuted } from '../reelsong.js';
 import { burstFrom, confetti, fireworks, vibrate } from '../effects.js';
-import { toys } from '../toys.js';
+import { toys, polaroidWall } from '../toys.js';
 import { bouncyTitle, card, datePill, footer, graphemes } from '../ui.js';
 
 const BUNTING = ['#f1b4af', '#fff1c9', '#cdeee0', '#ece2fb', '#dff0ff', '#e0736b'];
@@ -37,13 +37,13 @@ export function renderDuring(app, site) {
         return s;
     }));
 
-    const slides = slideshow(site, () => { stopSong(); setMusic(false); });
+    const memories = memoriesSection(site, () => { stopSong(); setMusic(false); });
     const rest = h('div', { id: 'surprises', hidden: !blown },
         wishCard(site),
         giftCard(site),
         letterCard(site),
-        slides?.el,
-        site.flags.toysOnBirthday && toys(site, site.text['toys.title']),
+        site.flags.toysOnBirthday && toys(site, site.text['toys.title'], { photos: false }),
+        memories?.el,
         footer(site));
 
     app.append(h('div', { class: 'page' },
@@ -162,7 +162,7 @@ export function renderDuring(app, site) {
             cake.stopMic();
             stopSong();
             bear.destroy();
-            slides?.destroy();
+            memories?.destroy();
             musicBtn?.remove();
         },
     };
@@ -363,8 +363,10 @@ function letterCard(site) {
 // and an end card. Tap the frame (or ⏸) to pause.
 
 const TYPE_MS = 45; // per character of a caption
+const TITLE_MS = 3500; // opening card
+const END_MS = 5000; // closing card, then the reel closes itself
 
-function slideshow(site, onStart) {
+function slideshow(site, onDone) {
     const photos = site.photos || [];
     if (!site.flags.slideshow || !photos.length) return null;
     const holdMs = site.nums['slideshow.seconds'] * 1000;
@@ -418,17 +420,13 @@ function slideshow(site, onStart) {
     const startLine = site.text['slideshow.start'] || 'Hamro kahani';
     const endLine = site.text['slideshow.end'] || 'The End… ajhai suru matra';
     const starring = site.from ? `starring ${site.name} & ${site.from}` : `starring ${site.name}`;
-    const playBtn = h('button', { class: 'reel-cta', type: 'button' }, icon(PLAY, true), ' Play');
     const titleCard = h('div', { class: 'reel-card' },
         h('span', { class: 'reel-kicker', text: site.from ? `${site.from.toUpperCase()} PRESENTS` : 'A LITTLE MOVIE' }),
         h('p', { class: 'reel-title' + (startLine.length > 18 ? ' long' : ''), text: startLine }),
         h('span', { class: 'reel-starring', text: starring }),
-        h('span', { class: 'reel-count', text: `${n} yaadharu` }),
-        playBtn);
-    const replayBtn = h('button', { class: 'reel-cta reel-cta-ghost', type: 'button', text: 'Feri herne' });
+        h('span', { class: 'reel-count', text: `${n} yaadharu` }));
     const endCard = h('div', { class: 'reel-card', hidden: true },
-        h('p', { class: 'reel-end', text: endLine }),
-        replayBtn);
+        h('p', { class: 'reel-end', text: endLine }));
 
     const screen = h('div', { class: 'reel' },
         h('div', { class: 'reel-head' }, h('span', { class: 'reel-name', text: 'Hamro kahani' }), h('span', { class: 'reel-head-right' }, scene, soundBtn)),
@@ -488,36 +486,106 @@ function slideshow(site, onStart) {
         show(i + d);
     }
 
+    // The opening card shows for a moment, then the photos roll.
     function start() {
-        onStart?.();
         playReelSong();
-        phase = 'play';
-        titleCard.hidden = true;
+        phase = 'title';
+        titleCard.hidden = false;
         endCard.hidden = true;
-        setPaused(false);
-        show(0);
+        load(0);
+        load(1);
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            phase = 'play';
+            titleCard.hidden = true;
+            setPaused(false);
+            show(0);
+        }, TITLE_MS);
     }
 
     function end() {
         phase = 'end';
         clearTimeout(timer);
         endCard.hidden = false;
-        stopReelSong(3);
+        stopReelSong(END_MS / 1000);
         track('reel');
+        timer = setTimeout(() => onDone?.(), END_MS);
     }
 
-    playBtn.addEventListener('click', start);
-    replayBtn.addEventListener('click', start);
     view.addEventListener('click', () => phase === 'play' && setPaused(!paused));
     pauseBtn.addEventListener('click', () => phase === 'play' && setPaused(!paused));
     prevBtn.addEventListener('click', () => phase === 'play' && show(i - 1));
     nextBtn.addEventListener('click', () => phase === 'play' && go(1));
 
     // Load the first photos once the card comes near the screen.
-    onVisible(screen, () => { load(0); load(1); preloadReelSong().catch(() => {}); }, 0.05);
     soundBtn.addEventListener('click', () => { setReelMuted(!reelMuted()); paintSound(); });
     show(0);
 
-    const el = card(site.text['slideshow.title'], screen);
-    return { el, destroy: () => { clearTimeout(timer); stopReelSong(0.3); } };
+    return { el: screen, start, destroy: () => { clearTimeout(timer); stopReelSong(0.3); } };
+}
+
+// ---------- memories: a button that opens the reel, then the photo wall ----------
+
+function memoriesSection(site, onStart) {
+    const photos = site.photos || [];
+    if (!photos.length) return null;
+    const seenKey = `reel.${site.bsYear}.seen`;
+    const wall = polaroidWall({ ...site, flags: { ...site.flags, photos: true } });
+    const openBtn = h('button', { class: 'memories-btn', type: 'button' },
+        h('span', { class: 'memories-play', 'aria-hidden': 'true', text: '▶️' }),
+        h('span', { text: 'HAMRO YAAD HARU' }));
+    const again = h('button', { class: 'btn btn-soft memories-again', type: 'button', text: '▶️ Feri herne' });
+    const el = h('section', { class: 'memories' }, openBtn, wall, again);
+    let reel = null;
+    let overlay = null;
+
+    function showWall(scroll) {
+        openBtn.hidden = true;
+        wall.hidden = false;
+        wall.classList.add('in');
+        again.hidden = false;
+        if (scroll) wall.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+
+    function onKey(e) {
+        if (e.key === 'Escape') close();
+    }
+
+    function open() {
+        if (!site.flags.slideshow) return showWall(true);
+        onStart?.();
+        reel = slideshow(site, close);
+        const closeBtn = h('button', { class: 'reel-close', type: 'button', 'aria-label': 'Close the photo movie', text: '✕' });
+        closeBtn.addEventListener('click', close);
+        overlay = h('div', { class: 'reel-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': site.text['slideshow.title'] }, closeBtn, reel.el);
+        document.body.append(overlay);
+        document.body.classList.add('reel-open');
+        addEventListener('keydown', onKey);
+        reel.start();
+        closeBtn.focus();
+    }
+
+    function close(silent) {
+        if (!overlay) return;
+        removeEventListener('keydown', onKey);
+        reel.destroy();
+        overlay.remove();
+        overlay = reel = null;
+        document.body.classList.remove('reel-open');
+        if (silent === true) return;
+        store.set(seenKey, true);
+        showWall(true);
+    }
+
+    openBtn.addEventListener('click', open);
+    again.addEventListener('click', open);
+    onVisible(el, () => preloadReelSong().catch(() => {}), 0.05);
+
+    if (store.get(seenKey, false)) {
+        showWall(false);
+    } else {
+        wall.hidden = true;
+        again.hidden = true;
+    }
+    return { el, destroy: () => close(true) };
 }
