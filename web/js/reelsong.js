@@ -3,7 +3,7 @@
 // (peak normalise + a gentle compressor), harsh highs softened, a fade in,
 // and a crossfade at every loop so the repeat has no gap or click.
 
-import { audioCtx } from './audio.js';
+import { audioCtx, setAudioSession } from './audio.js';
 
 const SRC = '/assets/during/reel.m4a';
 const XFADE = 2.5;   // seconds of overlap where the song loops
@@ -105,6 +105,7 @@ function keepLooping(ctx, buf) {
 export async function playReelSong() {
     const ctx = audioCtx();
     if (!ctx) return false;
+    setAudioSession('playback'); // play even with the iPhone on silent
     stopReelSong(0.2);
     let song;
     try {

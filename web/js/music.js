@@ -1,6 +1,6 @@
 // A music-box "Happy Birthday", synthesized in the browser (no audio file).
 
-import { audioCtx } from './audio.js';
+import { audioCtx, setAudioSession } from './audio.js';
 
 const F = {
     C3: 130.81, D3: 146.83, G3: 196.0,
@@ -47,6 +47,7 @@ function pluck(ctx, out, freq, t, gain, decay) {
 export function playBirthdaySong(onEnd) {
     const ctx = audioCtx();
     if (!ctx) return false;
+    setAudioSession('playback'); // play even with the iPhone on silent
     stopSong();
 
     const master = ctx.createGain();

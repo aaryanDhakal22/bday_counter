@@ -23,7 +23,6 @@ export function setAudioSession(type) {
 }
 
 export function unlockAudioOnGesture() {
-    setAudioSession('playback');
     const unlock = () => audioCtx();
     for (const type of ['pointerdown', 'click', 'touchend', 'keydown']) {
         addEventListener(type, unlock, { capture: true, passive: true });
