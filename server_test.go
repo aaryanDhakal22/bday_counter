@@ -379,3 +379,28 @@ func TestProxyAuth(t *testing.T) {
 		t.Fatal("expected a parse error")
 	}
 }
+
+func TestVersionedAssets(t *testing.T) {
+	s, ts, her := newTestServer(t, npt("2026-10-19 12:00:00"))
+	v := s.version()
+	_, body := get(t, her, ts.URL+"/")
+	if !strings.Contains(body, `src="/v/`+v+`/js/main.js"`) || !strings.Contains(body, `href="/v/`+v+`/style.css"`) {
+		t.Fatalf("index not versioned (%s): %s", v, body)
+	}
+	res, err := her.Get(ts.URL + "/v/" + v + "/js/states/during.js")
+	if err != nil || res.StatusCode != 200 || !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
+		t.Fatalf("versioned js: %v %v %q", err, res.StatusCode, res.Header.Get("Cache-Control"))
+	}
+	res, _ = her.Get(ts.URL + "/v/oldbuild/js/main.js")
+	if res.StatusCode != 200 || res.Header.Get("Cache-Control") != "no-cache" {
+		t.Fatalf("old build path: %d %q", res.StatusCode, res.Header.Get("Cache-Control"))
+	}
+	for _, p := range []string{"/v/" + v + "/", "/v/" + v + "/js/", "/v/" + v + "/../main.go"} {
+		if code, _ := get(t, her, ts.URL+p); code == 200 {
+			t.Fatalf("%s should not be served", p)
+		}
+	}
+	if r := site(t, her, ts.URL+"/api/site"); r.Build != v {
+		t.Fatalf("build in api: %q", r.Build)
+	}
+}

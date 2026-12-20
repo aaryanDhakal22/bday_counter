@@ -78,7 +78,12 @@ async function refresh() {
     const before = site.state;
     try {
         // When previewing a time, carry the preview clock forward.
+        const build = site.build;
         site = await loadSite(site.mode === 'preview' ? { at: Math.floor(now()) } : {});
+        if (site.state !== before && build && site.build && site.build !== build) {
+            location.reload(); // the site was updated since this page loaded: get the new code
+            return;
+        }
         if (site.state !== before) {
             scrollTo({ top: 0 });
             render();

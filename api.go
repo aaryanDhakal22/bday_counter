@@ -39,6 +39,7 @@ type siteResp struct {
 	Lists      map[string][]string `json:"lists"`
 	Milestones []Milestone         `json:"milestones"`
 	Photos     []sitePhoto         `json:"photos"`
+	Build      string              `json:"build"` // the page reloads itself when this changes
 }
 
 func isState(s string) bool { return s == "pre" || s == "during" || s == "post" }
@@ -125,6 +126,7 @@ func (s *server) handleSite(w http.ResponseWriter, r *http.Request) {
 		Text:     map[string]string{},
 		Lists:    map[string][]string{},
 		Photos:   []sitePhoto{},
+		Build:    s.version(),
 	}
 	for _, d := range textDefs {
 		if stageVisible(d.Stage, m.State) {
