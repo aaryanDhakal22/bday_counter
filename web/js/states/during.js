@@ -535,12 +535,17 @@ function memoriesSection(site, onStart) {
         h('span', { class: 'memories-play', 'aria-hidden': 'true', text: '▶️' }),
         h('span', { text: 'HAMRO YAAD HARU' }));
     const again = h('button', { class: 'btn btn-soft memories-again', type: 'button', text: '▶️ Feri herne' });
-    const el = h('section', { class: 'memories' }, openBtn, wall, again);
+    // Bubu and Dudu jump on either end of the button.
+    const duo = h('div', { class: 'memories-stage' },
+        h('img', { class: 'duo duo-bubu', src: '/assets/during/2.gif', alt: '', 'aria-hidden': 'true' }),
+        openBtn,
+        h('span', { class: 'duo duo-dudu', 'aria-hidden': 'true' }, h('img', { src: '/assets/post/3.gif', alt: '' })));
+    const el = h('section', { class: 'memories' }, duo, wall, again);
     let reel = null;
     let overlay = null;
 
     function showWall(scroll) {
-        openBtn.hidden = true;
+        duo.hidden = true;
         wall.hidden = false;
         wall.classList.add('in');
         again.hidden = false;
