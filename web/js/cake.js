@@ -2,7 +2,7 @@
 // into the mic (it listens for loud, steady noise).
 
 import { h, pick } from './util.js';
-import { audioCtx } from './audio.js';
+import { audioCtx, setAudioSession } from './audio.js';
 import { track } from './api.js';
 import { burst, vibrate } from './effects.js';
 
@@ -30,6 +30,7 @@ export function createCake(site, { onAllOut }) {
         row);
 
     let stream = null;
+    let source = null;
     let raf = 0;
 
     const lit = () => candles.filter((c) => !c.classList.contains('out'));
@@ -52,12 +53,22 @@ export function createCake(site, { onAllOut }) {
     async function startMic(meter) {
         const ctx = audioCtx();
         if (!ctx) throw new Error('no audio');
-        stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
+        setAudioSession('play-and-record');
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+            });
+        } catch (e) {
+            setAudioSession('playback');
+            throw e;
+        }
+        // iOS can suspend ("interrupt") the context while the permission prompt
+        // is up; a suspended context would only ever hear silence.
+        if (ctx.state !== 'running') await ctx.resume().catch(() => {});
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 1024;
-        ctx.createMediaStreamSource(stream).connect(analyser);
+        source = ctx.createMediaStreamSource(stream);
+        source.connect(analyser);
         const buf = new Float32Array(analyser.fftSize);
         // Sensitivity 1–10 → loudness needed (RMS). 6 ≈ a proper blow from a few cm away.
         const threshold = 0.3 - site.nums['mic.sensitivity'] * 0.026;
@@ -92,8 +103,12 @@ export function createCake(site, { onAllOut }) {
 
     function stopMic() {
         cancelAnimationFrame(raf);
+        source?.disconnect();
+        source = null;
+        const had = !!stream;
         stream?.getTracks().forEach((t) => t.stop());
         stream = null;
+        if (had) setAudioSession('playback');
         el.style.setProperty('--wind', '0');
     }
 

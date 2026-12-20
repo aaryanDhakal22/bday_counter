@@ -531,15 +531,16 @@ function memoriesSection(site, onStart) {
     if (!photos.length) return null;
     const seenKey = `reel.${site.bsYear}.seen`;
     const wall = polaroidWall({ ...site, flags: { ...site.flags, photos: true } });
-    const openBtn = h('button', { class: 'memories-btn', type: 'button' },
-        h('span', { class: 'memories-play', 'aria-hidden': 'true', text: '▶️' }),
-        h('span', { text: 'HAMRO YAAD HARU' }));
+    // Bubu and Dudu jump inside the button, one on each side of the label.
+    const duoImg = (cls, src) => h('span', { class: 'duo ' + cls, 'aria-hidden': 'true' }, h('span', { class: 'duo-crop' }, h('img', { src, alt: '' })));
+    const openBtn = h('button', { class: 'memories-btn', type: 'button', 'aria-label': 'Hamro yaad haru: play the photo movie' },
+        duoImg('duo-panda', '/assets/during/duo-panda.gif'),
+        h('span', { class: 'memories-label' },
+            h('span', { class: 'memories-play', text: '▶️' }),
+            h('span', { class: 'memories-text', text: 'HAMRO YAAD HARU' })),
+        duoImg('duo-bear', '/assets/during/duo-bear.gif'));
     const again = h('button', { class: 'btn btn-soft memories-again', type: 'button', text: '▶️ Feri herne' });
-    // Bubu and Dudu jump on either end of the button.
-    const duo = h('div', { class: 'memories-stage' },
-        h('img', { class: 'duo duo-bubu', src: '/assets/during/2.gif', alt: '', 'aria-hidden': 'true' }),
-        openBtn,
-        h('span', { class: 'duo duo-dudu', 'aria-hidden': 'true' }, h('img', { src: '/assets/post/3.gif', alt: '' })));
+    const duo = openBtn;
     const el = h('section', { class: 'memories' }, duo, wall, again);
     let reel = null;
     let overlay = null;

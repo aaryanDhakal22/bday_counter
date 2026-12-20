@@ -638,16 +638,19 @@ body.lights-off .bunting { opacity: .25; }
 .memories { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 2.5rem 0 1rem; }
 .memories > [hidden] { display: none !important; }
 .memories > .card { width: 100%; }
-.memories-btn { display: inline-flex; align-items: center; gap: .7rem; min-height: 64px; padding: .9rem 1.8rem; border: 0; border-radius: 999px; background: var(--rose); color: var(--cream); font-family: "Patua One", Georgia, serif; font-size: 1.35rem; letter-spacing: .06em; box-shadow: 0 6px 0 var(--rose-dark), 0 16px 30px -12px #4c272166; cursor: pointer; }
+.memories-btn { display: flex; align-items: center; justify-content: center; gap: .6rem; width: min(100%, 23rem); min-height: 92px; padding: .7rem .9rem; border: 0; border-radius: 28px; background: var(--rose); color: var(--cream); box-shadow: 0 6px 0 var(--rose-dark), 0 16px 30px -12px #4c272166; cursor: pointer; }
 .memories-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--rose-dark); }
-.memories-stage { position: relative; padding-top: 58px; }
-.duo { position: absolute; top: 0; width: 70px; height: 70px; animation: duoJump 1.1s ease-in-out infinite; pointer-events: none; }
-.duo-bubu { left: -6px; object-fit: contain; }
-.duo-dudu { right: -6px; overflow: hidden; border-radius: 50%; animation-delay: .55s; }
-.duo-dudu img { position: absolute; width: 112px; height: 112px; left: -26px; top: -6px; max-width: none; }
-@keyframes duoJump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(2px) scale(1.08, .9); } 45% { transform: translateY(-22px) scale(.96, 1.05); } 70% { transform: translateY(0) scale(1.05, .95); } }
-.memories-play { display: inline-block; font-size: 1.7rem; animation: playShake 1.6s ease-in-out infinite; }
+.memories-label { display: flex; flex-direction: column; align-items: center; gap: .15rem; flex: 1; min-width: 0; }
+.memories-play { display: inline-block; font-size: 1.9rem; line-height: 1; animation: playShake 1.6s ease-in-out infinite; }
+.memories-text { font-family: "Patua One", Georgia, serif; font-size: 1.15rem; letter-spacing: .06em; line-height: 1.15; }
 @keyframes playShake { 0%, 55%, 100% { transform: rotate(0) scale(1); } 62% { transform: rotate(-14deg) scale(1.15); } 70% { transform: rotate(12deg) scale(1.15); } 78% { transform: rotate(-8deg) scale(1.1); } 86% { transform: rotate(5deg) scale(1.05); } }
+.duo { flex: none; width: 64px; height: 64px; display: block; animation: duoJump 1.1s ease-in-out infinite; }
+.duo-bear { animation-delay: .55s; }
+.duo-crop { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 3px #fff8f3aa; }
+.duo-crop img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.duo-panda .duo-crop img { transform: scale(1.5) translate(9%, -9%); }
+.duo-bear .duo-crop img { transform: scale(1.15) translate(-2%, 4%); }
+@keyframes duoJump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(2px) scale(1.08, .9); } 45% { transform: translateY(-14px) scale(.96, 1.05); } 70% { transform: translateY(0) scale(1.05, .95); } }
 body.reel-open { overflow: hidden; }
 body.reel-open .music-btn, body.reel-open .preview-badge { display: none; }
 .reel-overlay { position: fixed; inset: 0; z-index: 200; background: #1a0f0d; display: flex; align-items: center; justify-content: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; animation: fadeIn .35s ease-out; }
