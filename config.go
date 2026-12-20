@@ -101,6 +101,8 @@ var textDefs = []TextDef{
 	{Key: "letter.title", Section: "Birthday (during)", Label: "Letter title", Stage: stageDuring, Default: "Timilai euta chitthi 💌"},
 	{Key: "letter.body", Section: "Birthday (during)", Label: "Birthday letter", Help: "Types itself out on her birthday, signed with your name.", Multiline: true, Required: true, Stage: stageDuring},
 	{Key: "slideshow.title", Section: "Birthday (during)", Label: "Slideshow title", Stage: stageDuring, Default: "Hamro yaadharu 📸"},
+	{Key: "slideshow.start", Section: "Birthday (during)", Label: "Film reel opening line", Help: "The big line on the photo movie's title card.", Stage: stageDuring, Default: "Hamro kahani"},
+	{Key: "slideshow.end", Section: "Birthday (during)", Label: "Film reel closing line", Help: "Shown on the end card after the last photo.", Multiline: true, Stage: stageDuring, Default: "The End… ajhai suru matra"},
 
 	// After
 	{Key: "post.title", Section: "After (post)", Label: "Title", Stage: stagePost, Default: "SAKYO BIRTHDAY"},

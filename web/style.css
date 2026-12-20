@@ -549,6 +549,18 @@ body.lights-off .bunting { opacity: .25; }
     background: var(--butter); border: 2px dashed #e0b45e; font-size: 1.15rem; font-weight: 600; white-space: pre-line;
     animation: pop .6s cubic-bezier(.3, 1.6, .5, 1);
 }
+.gift-flip-wrap { margin: 1rem auto 0; max-width: 22rem; perspective: 900px; animation: pop .6s cubic-bezier(.3, 1.6, .5, 1); }
+.gift-flip-wrap[hidden] { display: none; }
+.gift-flip { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.gift-flip-inner { display: grid; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.4, 1.4, .5, 1); }
+.gift-flip.flipped .gift-flip-inner { transform: rotateY(180deg); }
+.gift-face {
+    grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+    padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--butter); border: 2px dashed #e0b45e;
+    font-size: 1.15rem; font-weight: 600; white-space: pre-line; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.gift-back { transform: rotateY(180deg); background: var(--blush); border-color: var(--rose); color: var(--ear); font-family: "Caveat", cursive; font-size: 2.1rem; line-height: 1.15; }
+.gift-flip-hint { font-size: .85rem; font-weight: 500; color: var(--cocoa); }
 .paper-bit { position: fixed; z-index: 82; width: .9rem; height: .7rem; pointer-events: none; background: #e0736b; clip-path: polygon(0 20%, 40% 0, 100% 30%, 80% 100%, 20% 85%); animation: paperFly .9s ease-out forwards; }
 
 /* ---------- letter ---------- */
@@ -566,21 +578,72 @@ body.lights-off .bunting { opacity: .25; }
 .letter-sign.show { opacity: 1; }
 .letter-skip { display: block; margin: .75rem auto 0; background: none; border: 0; color: var(--cocoa); text-decoration: underline; font-size: .9rem; }
 
-/* ---------- slideshow ---------- */
+/* ---------- film reel (birthday photos) ---------- */
 
-.slides { position: relative; aspect-ratio: 4 / 5; border-radius: 1.2rem; overflow: hidden; background: var(--blush); margin-top: .75rem; touch-action: pan-y; }
-.slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 1s ease; }
-.slide.active { opacity: 1; }
-.slide img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); }
-.slide.active img { animation: kenburns var(--dur, 5s) ease-out forwards; }
-.slide figcaption {
-    position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 1rem 1rem;
-    background: linear-gradient(transparent, #0008); color: #fff; font-family: "Caveat", cursive; font-size: 1.6rem; text-align: center;
+.reel {
+    --film: #1a0f0d; --film-2: #2b1714;
+    position: relative; max-width: 22.5rem; margin: .75rem auto 0; padding: .9rem .9rem 1rem;
+    background: var(--film); border-radius: 1.2rem; color: var(--cream); overflow: hidden; text-align: center;
 }
-.slides .paused { position: absolute; top: .7rem; right: .7rem; background: #fffd; border-radius: 999px; padding: .2rem .6rem; font-size: .8rem; font-weight: 600; }
-.dots { display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
-.dots i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--cheek); opacity: .45; transition: opacity .3s, transform .3s; }
-.dots i.on { opacity: 1; transform: scale(1.35); background: var(--rose); }
+.reel-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .2rem .6rem; }
+.reel-name { font-family: "Patua One", Georgia, serif; font-size: 1.05rem; color: var(--butter); }
+.reel-scene { font-size: .72rem; letter-spacing: .12em; color: var(--cheek); }
+.reel-view {
+    position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: .4rem;
+    overflow: hidden; background: var(--film-2); cursor: pointer;
+}
+.reel-strip { display: flex; flex-direction: column; height: 100%; transition: transform .9s cubic-bezier(.6, 0, .3, 1); will-change: transform; }
+.reel-row { flex: 0 0 100%; display: flex; align-items: stretch; background: var(--film-2); }
+.reel-holes {
+    flex: 0 0 1.25rem;
+    background: repeating-linear-gradient(var(--film-2) 0 .55rem, #fff8f3cc .55rem 1.25rem, var(--film-2) 1.25rem 1.8rem);
+    background-size: .6rem 1.8rem; background-repeat: repeat-y; background-position: center;
+}
+.reel-frame { flex: 1; margin: .6rem 0; background: #000; overflow: hidden; opacity: .45; transition: opacity .6s ease; }
+.reel-row.on .reel-frame { opacity: 1; }
+.reel-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reel-frame img.wide { object-fit: contain; }
+.reel-paused {
+    position: absolute; left: 50%; top: 50%; width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0 -1.75rem;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #000a; color: #fff; pointer-events: none;
+}
+.reel-paused[hidden] { display: none; }
+.reel-paused svg { width: 1.6rem; height: 1.6rem; }
+.reel-sub {
+    min-height: 4.4rem; margin: .8rem .3rem 0; font-family: "Caveat", cursive; font-size: 1.75rem; line-height: 1.15;
+    color: var(--cream); text-shadow: 0 2px 0 var(--ear); white-space: pre-wrap;
+}
+.reel-caret { color: var(--rose); animation: blink 1s step-end infinite; }
+.reel-caret[hidden] { display: none; }
+.reel-ticks { display: flex; gap: .2rem; margin-top: .6rem; }
+.reel-ticks i { flex: 1; height: 1.1rem; border-radius: .2rem; background: #fff8f314; border: 1px solid #fff8f333; transition: background .4s; }
+.reel-ticks i.done { background: var(--cheek); }
+.reel-ticks i.on { background: var(--rose); }
+.reel-controls { display: flex; justify-content: center; gap: 1rem; margin-top: .9rem; }
+.reel-btn {
+    width: 3rem; height: 3rem; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+    border: 1px solid #fff8f355; background: none; color: var(--cream); cursor: pointer;
+}
+.reel-btn svg { width: 1.25rem; height: 1.25rem; }
+.reel-btn-main { width: 3.6rem; border-radius: 999px; border: 0; background: var(--rose); }
+.reel-card {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .7rem; padding: 0 1.5rem; background: radial-gradient(circle at 50% 40%, var(--ear), var(--film) 70%);
+}
+.reel-card[hidden] { display: none; }
+.reel-kicker { font-size: .75rem; letter-spacing: .3em; color: var(--cheek); }
+.reel-title { margin: 0; font-family: "Patua One", Georgia, serif; font-size: 2.8rem; line-height: 1.05; color: var(--butter); }
+.reel-title.long { font-size: 2rem; line-height: 1.1; text-wrap: balance; }
+.reel-end { margin: 0; font-family: "Caveat", cursive; font-size: 2.3rem; line-height: 1.12; color: var(--butter); text-wrap: balance; white-space: pre-wrap; }
+.reel-starring { font-family: "Caveat", cursive; font-size: 1.6rem; color: var(--cream); }
+.reel-count { font-size: .85rem; color: var(--cheek); }
+.reel-cta {
+    margin-top: 1rem; min-width: 9rem; height: 3.1rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    border: 0; border-radius: 999px; background: var(--rose); color: var(--cream); font: inherit; font-size: 1.1rem; font-weight: 600;
+    box-shadow: 0 5px 0 var(--rose-dark); cursor: pointer;
+}
+.reel-cta svg { width: 1.1rem; height: 1.1rem; }
+.reel-cta-ghost { background: none; border: 1px solid #fff8f366; box-shadow: none; font-weight: 500; }
 
 /* ---------- after the birthday ---------- */
 
@@ -647,7 +710,6 @@ body.lights-off .bunting { opacity: .25; }
 @keyframes giftShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg) scale(1.04); } 75% { transform: rotate(7deg) scale(1.04); } }
 @keyframes paperFly { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); } }
 @keyframes blink { 50% { opacity: 0; } }
-@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.09); } }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(18px, -36px); } }
 
 @media (prefers-reduced-motion: reduce) {

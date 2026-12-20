@@ -2,7 +2,7 @@
 // the lights come up with confetti and a music box, and the surprises
 // unlock: wish lantern, gift box, letter, slideshow.
 
-import { h, rand, pick, store, replay, onVisible, revealOnScroll } from '../util.js';
+import { h, rand, pick, store, replay, onVisible, revealOnScroll, reducedMotion } from '../util.js';
 import { postJSON, track } from '../api.js';
 import { createBear } from '../bear.js';
 import { createCake, micSupported } from '../cake.js';
@@ -222,7 +222,7 @@ function giftCard(site) {
         h('div', { class: 'gift-rays' }),
         h('div', { class: 'gift-body' }),
         h('div', { class: 'gift-lid' }, h('span', { class: 'bow', text: '🎀' })));
-    const reveal = h('div', { class: 'gift-card', role: 'status', 'aria-live': 'polite', hidden: true, text: site.text['gift.message'] });
+    const reveal = giftReveal(site.text['gift.message'] || '');
 
     const paint = () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i < taps));
 
@@ -254,6 +254,36 @@ function giftCard(site) {
     paint();
     if (taps >= GIFT_TAPS) open(false);
     return card(site.text['gift.title'], h('p', { class: 'hint', text: site.text['gift.hint'] }), box, dots, reveal);
+}
+
+// A message with a line of just "---" becomes a two-sided card: the front
+// shows first, and tapping it flips it over to the back (the big reveal).
+function giftReveal(message) {
+    const lines = message.split('\n');
+    const cut = lines.findIndex((l) => l.trim() === '---');
+    if (cut < 0) return h('div', { class: 'gift-card', role: 'status', 'aria-live': 'polite', hidden: true, text: message });
+
+    const front = lines.slice(0, cut).join('\n').trim();
+    const back = lines.slice(cut + 1).join('\n').trim();
+    let flipped = false;
+    let burst = false;
+    const live = h('p', { class: 'sr-only', 'aria-live': 'polite', text: front });
+    const hint = h('span', { class: 'gift-flip-hint', text: 'Tap gara, palta 👉' });
+    const btn = h('button', { class: 'gift-flip', type: 'button', 'aria-label': 'Gift card: tap to turn it over' },
+        h('span', { class: 'gift-flip-inner' },
+            h('span', { class: 'gift-face gift-front', 'aria-hidden': 'true' }, h('span', { text: front }), hint),
+            h('span', { class: 'gift-face gift-back', 'aria-hidden': 'true', text: back })));
+    btn.addEventListener('click', () => {
+        flipped = !flipped;
+        btn.classList.toggle('flipped', flipped);
+        live.textContent = flipped ? back : front;
+        if (flipped && !burst) {
+            burst = true;
+            setTimeout(() => burstFrom(btn, { n: 14, emojis: ['💗', '✨', '⏳', '🥰'], spread: 160 }), reducedMotion ? 0 : 450);
+            vibrate([30, 30, 60]);
+        }
+    });
+    return h('div', { class: 'gift-flip-wrap', hidden: true }, btn, live);
 }
 
 function paperBits(x, y, box) {
@@ -325,60 +355,154 @@ function letterCard(site) {
     return el;
 }
 
-// ---------- slideshow ----------
+// ---------- film reel ----------
+// The photos play like a little movie: a title card, then each photo rolls
+// in on a film strip while its caption types itself out like a subtitle,
+// and an end card. Tap the frame (or ⏸) to pause.
+
+const TYPE_MS = 45; // per character of a caption
 
 function slideshow(site) {
     const photos = site.photos || [];
     if (!site.flags.slideshow || !photos.length) return null;
-    const secs = site.nums['slideshow.seconds'];
-    const slides = photos.map((p, i) => {
-        const fig = h('figure', { class: 'slide' + (i === 0 ? ' active' : '') },
-            h('img', { src: i < 2 ? p.src : null, 'data-src': p.src, alt: p.caption || '' }),
-            p.caption && h('figcaption', { text: p.caption }));
-        fig.style.setProperty('--dur', secs + 1.5 + 's');
-        return fig;
-    });
-    const pausedTag = h('span', { class: 'paused', text: '⏸ ruko', hidden: true });
-    const box = h('div', { class: 'slides', role: 'region', 'aria-roledescription': 'carousel', 'aria-label': site.text['slideshow.title'] }, slides, pausedTag);
-    const dots = h('div', { class: 'dots', 'aria-hidden': 'true' }, photos.map((_, i) => h('i', { class: i === 0 ? 'on' : null })));
+    const holdMs = site.nums['slideshow.seconds'] * 1000;
+    const n = photos.length;
     let i = 0;
+    let typedN = 0;
+    let chars = [];
     let paused = false;
+    let phase = 'title';
     let timer = null;
 
-    const load = (n) => {
-        const img = slides[(n + slides.length) % slides.length].querySelector('img');
-        if (!img.getAttribute('src')) img.src = img.dataset.src;
+    const icon = (d, fill) => {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        s.setAttribute('viewBox', '0 0 24 24');
+        s.setAttribute('aria-hidden', 'true');
+        s.innerHTML = fill ? `<path d="${d}" fill="currentColor"/>` : `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        return s;
+    };
+    const PLAY = 'M7 4l13 8-13 8z';
+    const PAUSE = 'M8 5v14M16 5v14';
+
+    const frames = photos.map((p) => {
+        const img = h('img', { alt: p.caption || '', 'data-src': p.src, decoding: 'async' });
+        img.addEventListener('load', () => img.classList.toggle('wide', img.naturalWidth > img.naturalHeight));
+        return h('div', { class: 'reel-row' },
+            h('span', { class: 'reel-holes' }),
+            h('div', { class: 'reel-frame' }, img),
+            h('span', { class: 'reel-holes' }));
+    });
+    const strip = h('div', { class: 'reel-strip' }, frames);
+    const pausedMark = h('span', { class: 'reel-paused', hidden: true }, icon(PAUSE));
+    const view = h('button', { class: 'reel-view', type: 'button', 'aria-label': 'Pause or play the photos' }, strip, pausedMark);
+    const scene = h('span', { class: 'reel-scene' });
+    const typed = document.createTextNode('');
+    const caret = h('span', { class: 'reel-caret', text: '|' });
+    const sub = h('p', { class: 'reel-sub', 'aria-hidden': 'true' }, typed, caret);
+    const subSr = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+    const ticks = h('div', { class: 'reel-ticks', 'aria-hidden': 'true' }, photos.map(() => h('i')));
+    const prevBtn = h('button', { class: 'reel-btn', type: 'button', 'aria-label': 'Previous photo' }, icon('M15 6l-6 6 6 6'));
+    const pauseBtn = h('button', { class: 'reel-btn reel-btn-main', type: 'button', 'aria-label': 'Pause' }, icon(PAUSE));
+    const nextBtn = h('button', { class: 'reel-btn', type: 'button', 'aria-label': 'Next photo' }, icon('M9 6l6 6-6 6'));
+
+    const startLine = site.text['slideshow.start'] || 'Hamro kahani';
+    const endLine = site.text['slideshow.end'] || 'The End… ajhai suru matra';
+    const starring = site.from ? `starring ${site.name} & ${site.from}` : `starring ${site.name}`;
+    const playBtn = h('button', { class: 'reel-cta', type: 'button' }, icon(PLAY, true), ' Play');
+    const titleCard = h('div', { class: 'reel-card' },
+        h('span', { class: 'reel-kicker', text: site.from ? `${site.from.toUpperCase()} PRESENTS` : 'A LITTLE MOVIE' }),
+        h('p', { class: 'reel-title' + (startLine.length > 18 ? ' long' : ''), text: startLine }),
+        h('span', { class: 'reel-starring', text: starring }),
+        h('span', { class: 'reel-count', text: `${n} yaadharu` }),
+        playBtn);
+    const replayBtn = h('button', { class: 'reel-cta reel-cta-ghost', type: 'button', text: 'Feri herne' });
+    const endCard = h('div', { class: 'reel-card', hidden: true },
+        h('p', { class: 'reel-end', text: endLine }),
+        replayBtn);
+
+    const screen = h('div', { class: 'reel' },
+        h('div', { class: 'reel-head' }, h('span', { class: 'reel-name', text: 'Hamro kahani' }), scene),
+        view, sub, subSr, ticks,
+        h('div', { class: 'reel-controls' }, prevBtn, pauseBtn, nextBtn),
+        titleCard, endCard);
+
+    const load = (k) => {
+        const img = frames[k]?.querySelector('img');
+        if (img && !img.getAttribute('src')) img.src = img.dataset.src;
     };
 
-    function show(n) {
-        slides[i].classList.remove('active');
-        dots.children[i].classList.remove('on');
-        i = (n + slides.length) % slides.length;
-        load(i);
-        load(i + 1);
-        slides[i].classList.add('active');
-        dots.children[i].classList.add('on');
+    function setPaused(p) {
+        paused = p;
+        pausedMark.hidden = !p;
+        pauseBtn.replaceChildren(icon(p ? PLAY : PAUSE, p));
+        pauseBtn.setAttribute('aria-label', p ? 'Play' : 'Pause');
+        if (!p) schedule();
+    }
+
+    function show(k) {
+        i = Math.max(0, Math.min(n - 1, k));
+        if (phase === 'play') {
+            load(i);
+            load(i + 1);
+        }
+        strip.style.transform = `translateY(${-i * 100}%)`; // the strip is one row tall; rows overflow below
+        frames.forEach((f, j) => f.classList.toggle('on', j === i));
+        [...ticks.children].forEach((t, j) => t.className = j < i ? 'done' : j === i ? 'on' : '');
+        scene.textContent = `SCENE ${i + 1} / ${n}`;
+        chars = graphemes(photos[i].caption || '');
+        typedN = reducedMotion ? chars.length : 0;
+        typed.data = chars.slice(0, typedN).join('');
+        caret.hidden = typedN >= chars.length;
+        subSr.textContent = photos[i].caption || '';
+        schedule();
     }
 
     function schedule() {
-        clearInterval(timer);
-        if (slides.length > 1) timer = setInterval(() => { if (!paused) show(i + 1); }, secs * 1000);
+        clearTimeout(timer);
+        if (phase !== 'play' || paused) return;
+        if (typedN < chars.length) {
+            timer = setTimeout(() => {
+                typedN++;
+                typed.data = chars.slice(0, typedN).join('');
+                caret.hidden = typedN >= chars.length;
+                schedule();
+            }, TYPE_MS);
+        } else if (!reducedMotion) {
+            timer = setTimeout(() => go(1), holdMs);
+        }
     }
 
-    let startX = null;
-    box.addEventListener('pointerdown', (e) => { startX = e.clientX; });
-    box.addEventListener('pointerup', (e) => {
-        if (startX != null && Math.abs(e.clientX - startX) > 40) {
-            show(e.clientX < startX ? i + 1 : i - 1);
-            schedule();
-        } else {
-            paused = !paused;
-            pausedTag.hidden = !paused;
-        }
-        startX = null;
-    });
+    function go(d) {
+        if (i + d >= n) return end();
+        show(i + d);
+    }
 
-    onVisible(box, schedule, 0.3);
-    const el = card(site.text['slideshow.title'], box, dots);
-    return { el, destroy: () => clearInterval(timer) };
+    function start() {
+        phase = 'play';
+        titleCard.hidden = true;
+        endCard.hidden = true;
+        setPaused(false);
+        show(0);
+    }
+
+    function end() {
+        phase = 'end';
+        clearTimeout(timer);
+        endCard.hidden = false;
+        track('reel');
+    }
+
+    playBtn.addEventListener('click', start);
+    replayBtn.addEventListener('click', start);
+    view.addEventListener('click', () => phase === 'play' && setPaused(!paused));
+    pauseBtn.addEventListener('click', () => phase === 'play' && setPaused(!paused));
+    prevBtn.addEventListener('click', () => phase === 'play' && show(i - 1));
+    nextBtn.addEventListener('click', () => phase === 'play' && go(1));
+
+    // Load the first photos once the card comes near the screen.
+    onVisible(screen, () => { load(0); load(1); }, 0.05);
+    show(0);
+
+    const el = card(site.text['slideshow.title'], screen);
+    return { el, destroy: () => clearTimeout(timer) };
 }

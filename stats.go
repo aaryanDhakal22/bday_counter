@@ -49,6 +49,7 @@ var statDefs = []struct{ Key, Label string }{
 	{"cake_tap", "Candles tapped out"},
 	{"gift", "Gifts unwrapped"},
 	{"letter", "Letters read to the end"},
+	{"reel", "Photo movie watched to the end"},
 	{"sweep", "Confetti swept"},
 	{"budhi", "Budhi meter steps"},
 	{"slice", "Cake slices eaten"},
